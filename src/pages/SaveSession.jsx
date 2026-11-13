@@ -72,7 +72,7 @@ function SaveSession() {
     Legend,
     CategoryScale,
     LinearScale,
-    BarElement
+    BarElement,
   );
   //************************************************************************ */
   const pieChartData = fullSessionsListe.map((row) => {
@@ -116,17 +116,42 @@ function SaveSession() {
     };
   });
 
+  //****sort sessions by last save date (newest first)************************ */
+  const parseSaveDate = (value) => {
+    if (!value) return 0;
+    // ISO format, e.g. "2026-11-13T10:30:00" or "2026-11-13"
+    const iso = Date.parse(value);
+    if (!isNaN(iso)) return iso;
+    // "dd/mm/yyyy" or "dd/mm/yyyy hh:mm(:ss)" format
+    const [datePart, timePart = "00:00:00"] = String(value)
+      .trim()
+      .split(/[ T]+/);
+    const [day, month, year] = datePart.split(/[\/\-.]/).map(Number);
+    const [h = 0, m = 0, s = 0] = timePart.split(":").map(Number);
+    const time = new Date(year, month - 1, day, h, m, s).getTime();
+    return isNaN(time) ? 0 : time;
+  };
+
+  const sortByLastSave = (list) =>
+    [...list].sort(
+      (a, b) =>
+        parseSaveDate(b.dateSaveQuizzSession) -
+        parseSaveDate(a.dateSaveQuizzSession),
+    );
+  //**************************************************************************** */
   //****get qcms saves******************************************************** */
   const getAllQcmsSaves = async () => {
     const result = await axios.get(
       `https://goatqcm-instance.com/qcmsession/${userIdToken}/userqcmsquizz`,
       {
         headers: { Authorization: `Bearer ${token}` },
-      }
+      },
     );
     console.log(result.data);
     setQcmsQuizz(result.data);
-    setFullSessionsListe((prevArray) => [...prevArray, ...result.data]);
+    setFullSessionsListe((prevArray) =>
+      sortByLastSave([...prevArray, ...result.data]),
+    );
   };
   ///**************************************************************************** */
   //****get qcms saves******************************************************** */
@@ -135,11 +160,13 @@ function SaveSession() {
       `https://goatqcm-instance.com/cliniquesession/${userIdToken}/usercliniquessession`,
       {
         headers: { Authorization: `Bearer ${token}` },
-      }
+      },
     );
 
     setCasCliniqueQuizz(result.data);
-    setFullSessionsListe((prevArray) => [...prevArray, ...result.data]);
+    setFullSessionsListe((prevArray) =>
+      sortByLastSave([...prevArray, ...result.data]),
+    );
   };
   ///**************************************************************************** */
   //****get qcms saves******************************************************** */
@@ -148,11 +175,13 @@ function SaveSession() {
       `https://goatqcm-instance.com/qcmcliniquesession/${userIdToken}/userqcmcliniquessession`,
       {
         headers: { Authorization: `Bearer ${token}` },
-      }
+      },
     );
 
     setQcmCasCliniqueQuizz(result.data);
-    setFullSessionsListe((prevArray) => [...prevArray, ...result.data]);
+    setFullSessionsListe((prevArray) =>
+      sortByLastSave([...prevArray, ...result.data]),
+    );
   };
   ///**************************************************************************** */
   //******handle quiz div click************************************************* */
@@ -164,7 +193,7 @@ function SaveSession() {
         SelectedSourceExmn: fullSessionsListe[index].selectedSourceExmn,
         moduleId: fullSessionsListe[index].moduleId,
         selectMultipleCours: JSON.parse(
-          fullSessionsListe[index].selectMultipleCours
+          fullSessionsListe[index].selectMultipleCours,
         ),
         sessionName: fullSessionsListe[index].nameQcmSession,
         qcmType: fullSessionsListe[index].qcmType,
@@ -174,26 +203,26 @@ function SaveSession() {
         //*****qcms *************************************************** */
         savePropositions: JSON.parse(fullSessionsListe[index].savePropositions),
         SaveClickSelectVerfieAll: JSON.parse(
-          fullSessionsListe[index].saveClickSelectVerfieAll
+          fullSessionsListe[index].saveClickSelectVerfieAll,
         ),
         SaveVerfieReponses: JSON.parse(
-          fullSessionsListe[index].saveVerfieReponses
+          fullSessionsListe[index].saveVerfieReponses,
         ),
         SaveQcmIsAnswer: JSON.parse(fullSessionsListe[index].saveQcmIsAnswer),
         SavePercentageAmount: JSON.parse(
-          fullSessionsListe[index].savePercentageAmount
+          fullSessionsListe[index].savePercentageAmount,
         ),
 
         //***statique Qcms************************************************************* */
         SaveCorrectAnswer: JSON.parse(
-          fullSessionsListe[index].saveCorrectAnswer
+          fullSessionsListe[index].saveCorrectAnswer,
         ),
         SaveIsClickedCounter: JSON.parse(
-          fullSessionsListe[index].saveIsClickedCounter
+          fullSessionsListe[index].saveIsClickedCounter,
         ),
         savePieStatique: JSON.parse(fullSessionsListe[index].savePieStatique),
         SaveEachLineStatique: JSON.parse(
-          fullSessionsListe[index].saveEachLineStatique
+          fullSessionsListe[index].saveEachLineStatique,
         ),
         commingFrom: "savesession",
         ExisteCasClinique: false,
@@ -212,7 +241,7 @@ function SaveSession() {
         SelectedSourceExmn: fullSessionsListe[index].selectedSourceExmn,
         moduleId: fullSessionsListe[index].moduleId,
         selectMultipleCours: JSON.parse(
-          fullSessionsListe[index].selectMultipleCours
+          fullSessionsListe[index].selectMultipleCours,
         ),
         qcmType: fullSessionsListe[index].qcmType,
         minYearQcm: JSON.parse(fullSessionsListe[index].minYearQcm),
@@ -221,32 +250,32 @@ function SaveSession() {
         sessionName: fullSessionsListe[index].nameCasCliniqueSession,
         //*****cas clinique *************************************************** */
         savePropositionsClinique: JSON.parse(
-          fullSessionsListe[index].savePropositionsClinique
+          fullSessionsListe[index].savePropositionsClinique,
         ),
         saveClickSelectVerfieAllClinique: JSON.parse(
-          fullSessionsListe[index].saveClickSelectVerfieAllClinique
+          fullSessionsListe[index].saveClickSelectVerfieAllClinique,
         ),
         saveVerfieReponsesClinique: JSON.parse(
-          fullSessionsListe[index].saveVerfieReponsesClinique
+          fullSessionsListe[index].saveVerfieReponsesClinique,
         ),
         saveQcmIsAnswerClinique: JSON.parse(
-          fullSessionsListe[index].saveQcmIsAnswerClinique
+          fullSessionsListe[index].saveQcmIsAnswerClinique,
         ),
         savePercentageCliniqueAmount: JSON.parse(
-          fullSessionsListe[index].savePercentageCliniqueAmount
+          fullSessionsListe[index].savePercentageCliniqueAmount,
         ),
         //**statque Clinique************************************************************************ */
         SaveCorrectAnswerClinique: JSON.parse(
-          fullSessionsListe[index].saveCorrectAnswerClinique
+          fullSessionsListe[index].saveCorrectAnswerClinique,
         ),
         SaveIsClickedCounterClinique: JSON.parse(
-          fullSessionsListe[index].saveIsClickedCounterClinique
+          fullSessionsListe[index].saveIsClickedCounterClinique,
         ),
         savePieStatiqueClinique: JSON.parse(
-          fullSessionsListe[index].savePieStatiqueClinique
+          fullSessionsListe[index].savePieStatiqueClinique,
         ),
         SaveEachLineStatiqueClinique: JSON.parse(
-          fullSessionsListe[index].saveEachLineStatiqueClinique
+          fullSessionsListe[index].saveEachLineStatiqueClinique,
         ),
         commingFrom: "savesession",
       },
@@ -263,7 +292,7 @@ function SaveSession() {
         SelectedSourceExmn: fullSessionsListe[index].selectedSourceExmn,
         moduleId: fullSessionsListe[index].moduleId,
         selectMultipleCours: JSON.parse(
-          fullSessionsListe[index].selectMultipleCours
+          fullSessionsListe[index].selectMultipleCours,
         ),
         qcmType: fullSessionsListe[index].qcmType,
         minYearQcm: JSON.parse(fullSessionsListe[index].minYearQcm),
@@ -273,56 +302,56 @@ function SaveSession() {
         //*****qcms *************************************************** */
         savePropositions: JSON.parse(fullSessionsListe[index].savePropositions),
         SaveClickSelectVerfieAll: JSON.parse(
-          fullSessionsListe[index].saveClickSelectVerfieAll
+          fullSessionsListe[index].saveClickSelectVerfieAll,
         ),
         SaveVerfieReponses: JSON.parse(
-          fullSessionsListe[index].saveVerfieReponses
+          fullSessionsListe[index].saveVerfieReponses,
         ),
         SaveQcmIsAnswer: JSON.parse(fullSessionsListe[index].saveQcmIsAnswer),
         SavePercentageAmount: JSON.parse(
-          fullSessionsListe[index].savePercentageAmount
+          fullSessionsListe[index].savePercentageAmount,
         ),
         //***end qcm***************************************************** */
         //*****cas clinique *************************************************** */
         savePropositionsClinique: JSON.parse(
-          fullSessionsListe[index].savePropositionsClinique
+          fullSessionsListe[index].savePropositionsClinique,
         ),
         saveClickSelectVerfieAllClinique: JSON.parse(
-          fullSessionsListe[index].saveClickSelectVerfieAllClinique
+          fullSessionsListe[index].saveClickSelectVerfieAllClinique,
         ),
         saveVerfieReponsesClinique: JSON.parse(
-          fullSessionsListe[index].saveVerfieReponsesClinique
+          fullSessionsListe[index].saveVerfieReponsesClinique,
         ),
         saveQcmIsAnswerClinique: JSON.parse(
-          fullSessionsListe[index].saveQcmIsAnswerClinique
+          fullSessionsListe[index].saveQcmIsAnswerClinique,
         ),
         savePercentageCliniqueAmount: JSON.parse(
-          fullSessionsListe[index].savePercentageCliniqueAmount
+          fullSessionsListe[index].savePercentageCliniqueAmount,
         ),
         //**end cas clinique********************************************************** */
         //***statique Qcms************************************************************* */
         SaveCorrectAnswer: JSON.parse(
-          fullSessionsListe[index].saveCorrectAnswer
+          fullSessionsListe[index].saveCorrectAnswer,
         ),
         SaveIsClickedCounter: JSON.parse(
-          fullSessionsListe[index].saveIsClickedCounter
+          fullSessionsListe[index].saveIsClickedCounter,
         ),
         savePieStatique: JSON.parse(fullSessionsListe[index].savePieStatique),
         SaveEachLineStatique: JSON.parse(
-          fullSessionsListe[index].saveEachLineStatique
+          fullSessionsListe[index].saveEachLineStatique,
         ),
         //**statque Clinique************************************************************************ */
         SaveCorrectAnswerClinique: JSON.parse(
-          fullSessionsListe[index].saveCorrectAnswerClinique
+          fullSessionsListe[index].saveCorrectAnswerClinique,
         ),
         SaveIsClickedCounterClinique: JSON.parse(
-          fullSessionsListe[index].saveIsClickedCounterClinique
+          fullSessionsListe[index].saveIsClickedCounterClinique,
         ),
         savePieStatiqueClinique: JSON.parse(
-          fullSessionsListe[index].savePieStatiqueClinique
+          fullSessionsListe[index].savePieStatiqueClinique,
         ),
         SaveEachLineStatiqueClinique: JSON.parse(
-          fullSessionsListe[index].saveEachLineStatiqueClinique
+          fullSessionsListe[index].saveEachLineStatiqueClinique,
         ),
         //********************************************************************************************* */
         commingFrom: "savesession",
@@ -356,7 +385,7 @@ function SaveSession() {
       `https://goatqcm-instance.com/${qcmTypeFinal}/${quizzId}`,
       {
         headers: { Authorization: `Bearer ${token}` },
-      }
+      },
     );
     //****refresh quizz liste after delete*********************** */
     if (window.localStorage) {
@@ -521,7 +550,7 @@ function SaveSession() {
                           handleCheckSession(
                             session.qcmType,
                             session.id,
-                            index
+                            index,
                           );
                         }}
                       />
