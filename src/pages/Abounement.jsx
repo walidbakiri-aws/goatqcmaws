@@ -19,7 +19,7 @@ function Abounement(props) {
   const abounementInf = [
     {
       nameAbn: "Résidanat 2027",
-      priceAbn: "4500 DA",
+      priceAbn: "3500 DA",
     },
     {
       nameAbn: "1ér Année Médecine",

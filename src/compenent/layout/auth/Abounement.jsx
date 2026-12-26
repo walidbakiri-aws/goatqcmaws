@@ -22,7 +22,7 @@ function Abounement() {
               <h2>Résidanat 2027</h2>
               <p>
                 <i className="fa fa-rupee"></i>
-                <span>4500 </span>DA<br></br>
+                <span>3500 </span>DA<br></br>
               </p>
             </div>
             <div className={`${classes.card_content}`}>

@@ -4,12 +4,13 @@ import Sidebar from "./Sidebar";
 import classes from "./ShowPdfResidanat.module.css";
 import { useMediaQuery } from "react-responsive";
 
-import { Document, Page } from "react-pdf";
+import { Document, Page, pdfjs } from "react-pdf";
+import pdfWorkerUrl from "~pdfjs/legacy/build/pdf.worker.min.mjs?url";
 import useLocalStorage from "use-local-storage";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import fondamentaux from "../compenent/layout/pdf/sujet_residanat_fondamentaux.pdf";
-import clinique from "../compenent/layout/pdf/sujet_residanat_clinique.pdf";
+import fondamentaux from "../compenent/layout/pdf/sujet_residanat_fondamentaux_final.pdf";
+import clinique from "../compenent/layout/pdf/sujet_residanat_clinique_final.pdf";
 import sujet_rattrapage from "../compenent/layout/pdf/sujet_rattrapage.pdf";
 import sujet_residanat_2015_2019_cmplt from "../compenent/layout/pdf/sujet_residanat_2015_2019_cmplt.pdf";
 import sujet_residanat_2020_2024_cmplt from "../compenent/layout/pdf/sujet_residanat_2020_2024_cmplt.pdf";
@@ -25,6 +26,8 @@ import rattrapage_immuno_2eme from "../compenent/layout/pdf/rattrapage_immuno_2e
 import rattrapage_immuno_3eme from "../compenent/layout/pdf/rattrapage_immuno_3eme.pdf";
 
 import rattrapage_gastro from "../compenent/layout/pdf/rattrapage_gastro.pdf";
+
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const pdfMap = {
   fondamentaux: fondamentaux,
@@ -43,6 +46,49 @@ const pdfMap = {
   rattrapage_gastro: rattrapage_gastro,
 };
 
+// Blocks right click / long press ("Save image as"), dragging the page image
+// out of the browser, and text selection on the PDF viewer.
+const protectProps = {
+  onContextMenu: (e) => e.preventDefault(),
+  onDragStart: (e) => e.preventDefault(),
+  style: {
+    userSelect: "none",
+    WebkitUserSelect: "none",
+    WebkitTouchCallout: "none",
+  },
+};
+
+// Only draws the page while it is near the screen. Some PDFs have 300+ pages,
+// and drawing them all at once exhausts the memory of many phones.
+function LazyPage({ pageNumber, width }) {
+  const wrapperRef = useRef(null);
+  const [isNear, setIsNear] = useState(false);
+  const [height, setHeight] = useState(width * 1.415); // A4 until loaded
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => setIsNear(entries[entries.length - 1].isIntersecting),
+      { rootMargin: "1000px 0px" },
+    );
+    observer.observe(wrapperRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={wrapperRef} style={{ width, minHeight: height }}>
+      {isNear && (
+        <Page
+          width={width}
+          pageNumber={pageNumber}
+          onLoadSuccess={(page) => setHeight(page.height)}
+          renderTextLayer={false}
+          renderAnnotationLayer={false}
+        />
+      )}
+    </div>
+  );
+}
+
 function ShowPdfResidanat() {
   const [startWithRattrapage, setStartWithRattrapage] = useState(false);
   const navigate = useNavigate();
@@ -53,7 +99,6 @@ function ShowPdfResidanat() {
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const pdfContainerRef = useRef(null);
   const [zoom, setZoom] = useState(1);
   //************************************************************* */
   const isDesktopOrLaptop = useMediaQuery({
@@ -86,32 +131,6 @@ function ShowPdfResidanat() {
       console.error("PDF not found for:", state.sjetResidant);
     }
   }, [state, navigate]);
-
-  // Disable context menu and text selection
-  useEffect(() => {
-    const disableContextMenu = (e) => {
-      e.preventDefault();
-    };
-
-    const disableTextSelection = (e) => {
-      if (e.target.closest(`.${classes.pdfPage}`)) {
-        e.preventDefault();
-      }
-    };
-
-    const container = pdfContainerRef.current;
-    if (container) {
-      container.addEventListener("contextmenu", disableContextMenu);
-      container.addEventListener("selectstart", disableTextSelection);
-    }
-
-    return () => {
-      if (container) {
-        container.removeEventListener("contextmenu", disableContextMenu);
-        container.removeEventListener("selectstart", disableTextSelection);
-      }
-    };
-  }, []);
 
   const onDocumentLoadSuccess = ({ numPages }) => {
     setNumPages(numPages);
@@ -151,7 +170,7 @@ function ShowPdfResidanat() {
               {!sjtresidanat ? (
                 <div className={classes.loading}>Loading document...</div>
               ) : (
-                <div className={classes.pdfViewerWrapper} ref={pdfContainerRef}>
+                <div className={classes.pdfViewerWrapper} {...protectProps}>
                   {/* Watermark overlay */}
                   <div className={classes.watermark}>
                     Confidential - Do Not Distribute
@@ -251,7 +270,7 @@ function ShowPdfResidanat() {
               {!sjtresidanat ? (
                 <div className={classes.loading}>Loading document...</div>
               ) : (
-                <div className={classes.pdfViewerWrapper} ref={pdfContainerRef}>
+                <div className={classes.pdfViewerWrapper} {...protectProps}>
                   {/* Watermark overlay */}
                   <div className={classes.watermark}>
                     Confidential - Do Not Distribute
@@ -321,7 +340,7 @@ function ShowPdfResidanat() {
                       <Page
                         className={classes.pdfPage_startrattra}
                         pageNumber={pageNumber}
-                        width={isDesktopOrLaptop ? 800 * zoom : 300 * zoom}
+                        width={isDesktopOrLaptop ? 800 * zoom : 500 * zoom}
                         renderTextLayer={false}
                         renderAnnotationLayer={false}
                       />
@@ -345,6 +364,7 @@ function ShowPdfResidanat() {
           </div>
           <div
             className={classes.contanerspace_phone}
+            {...protectProps}
             data-theme={isDark ? "dark" : "light"}
           >
             <div className="d-flex align-items-center justify-content-center flex-column">
@@ -358,12 +378,7 @@ function ShowPdfResidanat() {
                       .map((x, i) => i + 1)
                       .map((page) => {
                         return (
-                          <Page
-                            width={300}
-                            pageNumber={page}
-                            renderTextLayer={false}
-                            renderAnnotationLayer={false}
-                          />
+                          <LazyPage key={page} width={300} pageNumber={page} />
                         );
                       })}
                   </div>
@@ -385,6 +400,7 @@ function ShowPdfResidanat() {
           </div>
           <div
             className={classes.contanerspace_phone}
+            {...protectProps}
             data-theme={isDark ? "dark" : "light"}
           >
             <div className={classes.documentdivratrra_phone}>
@@ -399,6 +415,7 @@ function ShowPdfResidanat() {
                       .map((page) => {
                         return (
                           <Page
+                            key={page}
                             width={320}
                             pageNumber={page}
                             renderTextLayer={false}

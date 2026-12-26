@@ -184,15 +184,15 @@ function Sidebar() {
     const extraAccess = localStorage.getItem("extraAccess");
 
     // Already entered the code before
-    if (extraAccess === "true") {
-      navigate("/residantsujet");
-      return;
-    }
-
+    // if (extraAccess === "true") {
+    navigate("/residantsujet");
+    return;
+    //}
+    /*
     // Show popup
     setExtraCode("");
     setExtraCodeError("");
-    setShowExtraPopup(true);
+    setShowExtraPopup(true);*/
   };
 
   // ******************************************************************
@@ -740,17 +740,19 @@ function Sidebar() {
             )}
 
             {/* EXTRA */}
-            <li className="nav-item p-1">
-              <Link
-                to="/residantsujet"
-                className="nav-link fs-6"
-                onClick={handleExtraClick}
-              >
-                <FontAwesomeIcon icon={faListCheck} color="#c5c5c5" />
+            {!VisiteurOnly && (
+              <li className="nav-item p-1">
+                <Link
+                  to="/residantsujet"
+                  className="nav-link fs-6"
+                  onClick={handleExtraClick}
+                >
+                  <FontAwesomeIcon icon={faListCheck} color="#c5c5c5" />
 
-                <span className="fs-6 p-2">Extra</span>
-              </Link>
-            </li>
+                  <span className="fs-6 p-2">Extra</span>
+                </Link>
+              </li>
+            )}
           </ul>
 
           {/* ABONNEMENTS */}
@@ -927,13 +929,15 @@ function Sidebar() {
             )}
 
             {/* EXTRA */}
-            <li className="nav-item p-1">
-              <Link to="/residantsujet" onClick={handleExtraClick}>
-                <FontAwesomeIcon icon={faListCheck} color="#c5c5c5" />
+            {!VisiteurOnly && (
+              <li className="nav-item p-1">
+                <Link to="/residantsujet" onClick={handleExtraClick}>
+                  <FontAwesomeIcon icon={faListCheck} color="#c5c5c5" />
 
-                <span className="fs-7">Extra</span>
-              </Link>
-            </li>
+                  <span className="fs-7">Extra</span>
+                </Link>
+              </li>
+            )}
           </ul>
 
           {/* ABONNEMENTS */}
